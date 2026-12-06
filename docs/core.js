@@ -33,9 +33,19 @@
     return items.filter(item => (kind === 'all' || item.kind === kind) && (category === 'all' || item.category === category) &&
       (!text || (item.name + ' ' + (item.description || '') + ' ' + item.category).toLocaleLowerCase().includes(text)));
   }
-  function receipt(cart, items) {
+  function discountTotals(subtotal, discount) {
+    if (!Number.isSafeInteger(subtotal) || subtotal < 0) throw new Error('Invalid order total.');
+    let discountAmount = 0;
+    if (discount) {
+      if (!['percent', 'fixed'].includes(discount.kind) || !Number.isInteger(discount.amount) || discount.amount < 1 || discount.amount > (discount.kind === 'percent' ? 100 : 1000000)) throw new Error('Invalid discount.');
+      discountAmount = Math.min(subtotal, discount.kind === 'percent' ? Math.round(subtotal * discount.amount / 100) : discount.amount);
+    }
+    return { subtotal, discountAmount, total: subtotal - discountAmount };
+  }
+  function receipt(cart, items, discount = null) {
     const order = orderSummary(cart, items);
-    return ['GRIN & GRILL', ...order.lines.map(item => `${item.quantity} x ${item.name} — ${money(item.lineTotal)}`), '', `TOTAL TO CHARGE: ${money(order.total)}`].join('\n');
+    const totals = discountTotals(order.total, discount);
+    return ['GRIN & GRILL', ...order.lines.map(item => `${item.quantity} x ${item.name} — ${money(item.lineTotal)}`), '', ...(discount ? [`Subtotal: ${money(totals.subtotal)}`, `${discount.name}: −${money(totals.discountAmount)}`] : []), `TOTAL TO CHARGE: ${money(totals.total)}`].join('\n');
   }
   function validateItems(value) {
     if (!Array.isArray(value)) throw new Error('Menu could not be loaded.');
@@ -49,5 +59,5 @@
       return item;
     });
   }
-  return { MAX_QUANTITY, money, normalizeCart, changeQuantity, orderSummary, filterItems, receipt, validateItems };
+  return { MAX_QUANTITY, money, normalizeCart, changeQuantity, orderSummary, discountTotals, filterItems, receipt, validateItems };
 });

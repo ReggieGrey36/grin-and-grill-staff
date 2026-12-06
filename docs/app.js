@@ -10,6 +10,11 @@
   let accessCheck = null, loggingOut = false;
   let accessVersion = 0;
   let saleBusy = false, saleAttempt = null;
+  let discounts = [], selectedDiscount = null, previousDiscount = null;
+  const canDiscount = () => ['owner','supervisor'].includes(profile?.role);
+  const discountSnapshot = d => d ? {id:d.id,name:d.name,kind:d.kind,amount:d.amount} : null;
+  function orderDiscount() { return saleAttempt ? saleAttempt.discount || null : canDiscount() ? discountSnapshot(discounts.find(d=>d.id===selectedDiscount && d.active)) : null; }
+  function orderSummary() { const order=C.orderSummary(cart,orderItems()); return {...order,...C.discountTotals(order.total,orderDiscount())}; }
   const icons = {
     settings: '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/>',
     dashboard: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
@@ -44,8 +49,8 @@
     const frozen=saleAttempt.previewItems || saleAttempt.lines.map(l=>({...items.find(i=>i.id===l.id),id:l.id,name:items.find(i=>i.id===l.id)?.name||l.id,price:l.price}));
     return frozen;
   }
-  function saveCart() { try { if (cartKey()) sessionStorage.setItem(cartKey(), JSON.stringify(cart)); } catch {} }
-  function readCart() { try { cart = C.normalizeCart(JSON.parse(sessionStorage.getItem(cartKey())), items); } catch { cart = {}; } }
+  function saveCart() { try { if (cartKey()) { sessionStorage.setItem(cartKey(), JSON.stringify(cart)); sessionStorage.setItem(cartKey()+'-discount',selectedDiscount||''); } } catch {} }
+  function readCart() { try { cart = C.normalizeCart(JSON.parse(sessionStorage.getItem(cartKey())), items); selectedDiscount=sessionStorage.getItem(cartKey()+'-discount')||null; } catch { cart = {}; selectedDiscount=null; } }
   function route() {
     if (!profile) return;
     const allowed = ['dashboard','register','recipes',...(profile.role==='owner'?['manage']:[])];
@@ -61,11 +66,11 @@
     decorate(); loadImages();
   }
   function renderDashboard() {
-    const order = C.orderSummary(cart, items);
-    const supplied = items.filter(item => item.recipe?.status !== 'missing').length;
+    const order = orderSummary();
+    const supplied = items.filter(item => ['ready','needs-detail'].includes(item.recipe?.status)).length;
     const firstName = (profile.display_name || 'team').split(' ')[0];
     $('#dashboard-view').innerHTML = `<div class="hero"><div><p class="eyebrow">WELCOME TO YOUR STATION</p><h1>Let’s get grinning, ${escape(firstName)}.</h1><p>The menu, the maths, and the recipes. Everything you need for a smooth shift.</p><a class="button primary" href="#register">${svg('register')}Open register</a></div><img src="assets/logo.png" alt=""></div>
-      <div class="stats-grid"><div class="stat-card"><div class="stat-top"><span>On the menu</span>${svg('menu')}</div><div class="stat-value">${items.length}</div><small>${items.filter(i => i.kind === 'food').length} food · ${items.filter(i => i.kind === 'drink').length} drinks</small></div><div class="stat-card"><div class="stat-top"><span>Current order</span>${svg('bag')}</div><div class="stat-value">${C.money(order.total)}</div><small>${order.count} ${order.count === 1 ? 'item' : 'items'} in this tab</small></div><div class="stat-card"><div class="stat-top"><span>Recipes on file</span>${svg('book')}</div><div class="stat-value">${supplied}<span class="muted"> / ${items.length}</span></div><small>Missing recipes are clearly marked</small></div></div>
+      <div class="stats-grid"><div class="stat-card"><div class="stat-top"><span>On the menu</span>${svg('menu')}</div><div class="stat-value">${items.length}</div><small>${items.filter(i => i.kind === 'food').length} food · ${items.filter(i => i.kind === 'drink').length} drinks</small></div><div class="stat-card"><div class="stat-top"><span>Current order</span>${svg('bag')}</div><div class="stat-value">${C.money(order.total)}</div><small>${order.count} ${order.count === 1 ? 'item' : 'items'} in this tab</small></div><div class="stat-card"><div class="stat-top"><span>Recipes on file</span>${svg('book')}</div><div class="stat-value">${supplied}<span class="muted"> / ${items.filter(i=>i.recipe?.status!=='not-needed').length}</span></div><small>${items.filter(i=>i.recipe?.status==='not-needed').length} ${items.filter(i=>i.recipe?.status==='not-needed').length===1?'item needs':'items need'} no recipe</small></div></div>
       <div class="dashboard-grid"><section class="panel"><div class="panel-heading"><h2>Ready when you are</h2></div><div class="quick-links"><a class="quick-link" href="#register"><span>${svg('register')}</span><div><h3>${order.count ? 'Continue this order' : 'Start an order'}</h3><p>Add items, adjust quantities, and see the total.</p></div></a><a class="quick-link" href="#recipes"><span>${svg('book')}</span><div><h3>Find a recipe</h3><p>Ingredients and equipment, a tap away.</p></div></a></div><p class="dashboard-note">Your register is independent of everyone else’s. Clearing an order starts a fresh one in this tab.</p></section>
       <section class="panel"><div class="panel-heading"><h2>Menu reference</h2><span class="muted">PNG</span></div><div class="resources">${resources.map(r => `<button class="resource" data-resource="${escape(r.id)}" type="button">${svg('menu')}<strong>${escape(r.title)}</strong><span>${escape(r.subtitle)} · Download</span></button>`).join('')}</div></section></div>`;
   }
@@ -76,7 +81,12 @@
     loadImages();
   }
   function renderOrder() {
-    const order = C.orderSummary(cart, orderItems());
+    const order = orderSummary(), discount=orderDiscount();
+    const controls=$('#discount-controls');
+    controls.hidden=!canDiscount();
+    controls.innerHTML=canDiscount()?`<p class="eyebrow">ORDER DISCOUNT</p><div class="discount-buttons"><button type="button" class="discount-button" data-discount="" aria-pressed="${!discount}" ${saleBusy||saleAttempt?'disabled':''}>No discount</button>${discounts.filter(d=>d.active).map(d=>`<button type="button" class="discount-button" data-discount="${escape(d.id)}" aria-pressed="${discount?.id===d.id}" ${saleBusy||saleAttempt||!order.count?'disabled':''}><span>${escape(d.name)}</span><strong>${d.kind==='percent'?d.amount+'%':C.money(d.amount)} off</strong></button>`).join('')}</div><small class="muted">One discount per order. Percentages round to the nearest dollar.</small>`:'';
+    $('#discount-breakdown').hidden=!discount;
+    $('#discount-breakdown').innerHTML=discount?`<div><span>Subtotal</span><span>${C.money(order.subtotal)}</span></div><div><span>${escape(discount.name)}</span><strong>−${C.money(order.discountAmount)}</strong></div>`:'';
     $('#order-count').textContent = order.count;
     $('#order-total').textContent = C.money(order.total);
     $('#mobile-total').textContent = C.money(order.total);
@@ -95,11 +105,13 @@
     if (!item) return;
     if (change > 0 && cart[id] >= C.MAX_QUANTITY) { toast('Maximum 99 of one item per order.'); return; }
     cart = C.changeQuantity(cart, id, change, items);
+    if(!Object.keys(cart).length) selectedDiscount=null;
     previousCart = null;
     saveCart(); renderOrder(); renderProducts();
   }
   function recipeState(item) {
     const status = item.recipe?.status || 'missing';
+    if(status==='not-needed') return ['No recipe needed',''];
     return status === 'ready' ? ['Recipe ready', ''] : status === 'needs-detail' ? ['Quantity to confirm', 'pending'] : ['Recipe not added', 'missing'];
   }
   function renderRecipes() {
@@ -113,6 +125,10 @@
     if (!item) return;
     const recipe = item.recipe || { status: 'missing' };
     const [label, cls] = recipeState(item);
+    if(recipe.status==='not-needed') {
+      $('#recipe-detail').innerHTML=`<div class="recipe-detail-header">${image(item)}<div><span class="status-label">No recipe needed</span><h2 id="recipe-dialog-title">${escape(item.name)}</h2><p>${escape(item.description)}</p></div></div><div class="recipe-section"><h3>Ready to sell</h3><p>This item does not need a preparation recipe.</p>${recipe.notes?.length?recipe.notes.map(n=>`<p class="notice">${escape(n)}</p>`).join(''):''}</div>`;
+      $('#recipe-dialog').showModal();loadImages();return;
+    }
     $('#recipe-detail').innerHTML = `<div class="recipe-detail-header">${image(item)}<div><span class="status-label ${cls}">${label}</span><h2 id="recipe-dialog-title">${escape(item.name)}</h2><p>${escape(item.description)}</p></div></div>` + (recipe.status === 'missing' ? '<div class="recipe-missing"><h3>Recipe not added yet.</h3><p>Preparation details haven’t been supplied for this drink. Check with your manager before preparing it.</p></div>' : `<section class="recipe-section"><h3>INGREDIENTS · ONE SERVING</h3><ul class="ingredient-list">${recipe.ingredients.map(i => `<li><span class="ingredient-quantity ${i.quantity === null ? 'pending' : ''}">${i.quantity === null ? 'To confirm' : escape(i.quantity)}</span><span>${escape(i.item)}</span></li>`).join('')}</ul></section>${recipe.equipment?.length ? `<section class="recipe-section"><h3>EQUIPMENT</h3><div class="equipment-list">${recipe.equipment.map(e => `<span>${escape(e)}</span>`).join('')}</div></section>` : ''}${recipe.notes?.length ? `<div class="recipe-notes">${recipe.notes.map(n => `<p class="notice">${escape(n)}</p>`).join('')}</div>` : ''}${recipe.sheet ? `<div class="recipe-detail-footer"><button class="button secondary" type="button" data-sheet="${escape(item.id)}">${svg('download')}Download original cheat sheet</button></div>` : ''}`);
     $('#recipe-dialog').showModal();
     loadImages();
@@ -123,17 +139,19 @@
     catch (error) { toast(error.message); }
   }
   async function copyOrder() {
-    const text = C.receipt(cart, orderItems());
+    const text = C.receipt(cart, orderItems(), orderDiscount());
     try { await navigator.clipboard.writeText(text); toast('Order copied.'); }
     catch { $('#order-copy-text').value = text; $('#copy-dialog').showModal(); $('#order-copy-text').focus(); $('#order-copy-text').select(); }
   }
   function showLogin(message = '') {
     accessVersion++;
     for (const dialog of $$('dialog[open]')) dialog.close();
-    if (profile) { try { sessionStorage.removeItem(cartKey()); } catch {} }
+    if (profile) { try { sessionStorage.removeItem(cartKey()); sessionStorage.removeItem(cartKey()+'-discount'); } catch {} }
     clearInterval(accessCheck); accessCheck = null;
     profile = null; items = []; resources = []; cart = {}; previousCart = null;
     saleBusy = false; saleAttempt = null;
+    discounts=[]; selectedDiscount=null; previousDiscount=null;
+    $('#discount-controls').hidden=true; $('#discount-controls').innerHTML=''; $('#discount-breakdown').hidden=true; $('#discount-breakdown').innerHTML='';
     $('#manage-nav').hidden = true; $('#manage-view').innerHTML = ''; window.GGManage?.clear();
     $('#staff-app').hidden = true; $('#login-view').hidden = false;
     $('#login-error').hidden = !message; $('#login-error').textContent = message;
@@ -146,7 +164,7 @@
     const data = await A.loadData();
     if (version !== accessVersion) return;
     if (!data.items.length && staffProfile.role !== 'owner') throw new Error('The menu is not ready yet. Please ask your manager.');
-    profile = staffProfile; items = data.items; resources = data.resources;
+    profile = staffProfile; items = data.items; resources = data.resources; discounts=data.discounts;
     readCart();
     $('#staff-name').textContent = profile.display_name || 'Staff';
     $('#manage-nav').hidden = profile.role !== 'owner';
@@ -162,7 +180,11 @@
     if (!profile) return;
     const version = accessVersion;
     try {
-      await A.staff();
+      const latest=await A.staff();
+      if(version!==accessVersion) return;
+      profile=latest; $('#manage-nav').hidden=profile.role!=='owner';
+      if(!canDiscount()) { selectedDiscount=null; saveCart(); }
+      renderOrder();
       if (version === accessVersion && !saleAttempt && !saleBusy && !$('dialog[open]') && location.hash !== '#manage') await refreshData(false);
       if (version === accessVersion && navigate) route();
     } catch (error) {
@@ -173,35 +195,40 @@
   }
   async function refreshData(announce = true) {
     const version=accessVersion;
-    const data=await A.loadData();
+    const [data,latest]=await Promise.all([A.loadData(),A.staff()]);
     if(!profile || version!==accessVersion) return;
     const changed=JSON.stringify(items)!==JSON.stringify(data.items);
-    items=data.items; resources=data.resources;
+    const oldDiscount=JSON.stringify(orderDiscount());
+    profile=latest; $('#manage-nav').hidden=profile.role!=='owner';
+    items=data.items; resources=data.resources; discounts=data.discounts;
+    if(!canDiscount() || !discounts.some(d=>d.id===selectedDiscount && d.active)) selectedDiscount=null;
+    const discountChanged=oldDiscount!==JSON.stringify(orderDiscount());
     if(!saleAttempt) { cart=C.normalizeCart(cart,items); saveCart(); }
     const categories=[...new Set(items.map(i=>i.category))];
     if(!categories.includes(registerFilter.category)) registerFilter.category='all';
     $('#register-category').innerHTML='<option value="all">All categories</option>'+categories.map(c=>`<option value="${escape(c)}">${escape(c)}</option>`).join('');
     $('#register-category').value=registerFilter.category;
     renderOrder(); route();
-    if(announce || changed) toast(changed?'Menu updated. Check the total before charging.':'You have the latest menu.');
+    if(announce || changed || discountChanged) toast(changed||discountChanged?'Menu or discount updated. Check the total before charging.':'Menu, discounts and access are up to date.');
   }
   async function completeSale() {
     if(saleBusy || !profile) return;
     const current=C.orderSummary(cart,items); if(!current.count && !saleAttempt) return;
     const version=accessVersion;
-    if(!saleAttempt) saleAttempt={id:crypto.randomUUID(),lines:current.lines.map(l=>({id:l.id,quantity:l.quantity,price:l.price})),previewItems:current.lines.map(l=>({id:l.id,name:l.name,price:l.price}))};
+    if(!saleAttempt) saleAttempt={id:crypto.randomUUID(),lines:current.lines.map(l=>({id:l.id,quantity:l.quantity,price:l.price})),previewItems:current.lines.map(l=>({id:l.id,name:l.name,price:l.price})),discount:orderDiscount()};
     const pendingKey='grin-pending-'+profile.user_id;
     try { sessionStorage.setItem(pendingKey,JSON.stringify(saleAttempt)); } catch {}
     saleBusy=true; renderOrder();
     try {
-      const sale=await A.completeSale(saleAttempt.id,saleAttempt.lines);
+      const sale=await A.completeSale(saleAttempt.id,saleAttempt.lines,saleAttempt.discount||null);
       if(version!==accessVersion) return;
-      sessionStorage.removeItem(pendingKey); saleAttempt=null; cart={}; previousCart=null; saveCart();
+      sessionStorage.removeItem(pendingKey); saleAttempt=null; cart={}; previousCart=null; selectedDiscount=null; previousDiscount=null; saveCart();
       toast('Sale saved · '+C.money(Number(sale.total))+' · '+profile.display_name);
     } catch(error) {
       if(version!==accessVersion) return;
       // A definite server rejection can be corrected. Network/5xx outcomes keep the same ID for safe retries.
       if(error.status && error.status<500 && error.status!==429) { saleAttempt=null; sessionStorage.removeItem(pendingKey); }
+      if(['DISCOUNT_CHANGED','SUPERVISOR_REQUIRED'].includes(error.code)) { selectedDiscount=null; saveCart(); }
       toast(error.message);
     } finally { if(version===accessVersion) { saleBusy=false; renderOrder(); renderProducts(); } }
   }
@@ -226,8 +253,8 @@
   for (const [selector, filter, render] of [['#register-kind', registerFilter, renderProducts], ['#recipe-kind', recipeFilter, renderRecipes]]) {
     $(selector).addEventListener('click', event => { const button = event.target.closest('[data-kind]'); if (!button) return; filter.kind = button.dataset.kind; $(selector).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === button)); render(); });
   }
-  $('#clear-order').addEventListener('click', () => { previousCart = { ...cart }; cart = {}; saveCart(); renderOrder(); renderProducts(); toast('Order cleared. Ready for the next one.', true); });
-  $('#undo-clear').addEventListener('click', () => { if (!previousCart) return; cart = C.normalizeCart(previousCart, items); previousCart = null; saveCart(); renderOrder(); renderProducts(); toast('Order restored.'); });
+  $('#clear-order').addEventListener('click', () => { if(saleBusy||saleAttempt)return; previousCart = { ...cart }; previousDiscount=selectedDiscount; cart = {}; selectedDiscount=null; saveCart(); renderOrder(); renderProducts(); toast('Order cleared. Ready for the next one.', true); });
+  $('#undo-clear').addEventListener('click', () => { if (!previousCart||saleBusy||saleAttempt) return; cart = C.normalizeCart(previousCart, items); selectedDiscount=canDiscount()?previousDiscount:null; previousCart = null; previousDiscount=null; saveCart(); renderOrder(); renderProducts(); toast('Order restored.'); });
   $('#copy-order').addEventListener('click', copyOrder);
   $('#view-order').addEventListener('click', () => $('#order-panel').scrollIntoView({ behavior: 'smooth', block: 'start' }));
   $('#close-recipe').addEventListener('click', () => $('#recipe-dialog').close());
@@ -239,13 +266,17 @@
     if (target.dataset.add) changeOrder(target.dataset.add, 1);
     if (target.dataset.plus) changeOrder(target.dataset.plus, 1);
     if (target.dataset.minus) changeOrder(target.dataset.minus, -1);
-    if (target.dataset.remove && !saleBusy && !saleAttempt) { delete cart[target.dataset.remove]; saveCart(); renderOrder(); renderProducts(); }
+    if (target.dataset.remove && !saleBusy && !saleAttempt) { delete cart[target.dataset.remove]; if(!Object.keys(cart).length)selectedDiscount=null; saveCart(); renderOrder(); renderProducts(); }
+    if (target.hasAttribute('data-discount') && canDiscount() && !saleBusy && !saleAttempt) { selectedDiscount=target.dataset.discount||null; previousCart=null; previousDiscount=null; saveCart(); renderOrder(); }
     if (target.dataset.recipe) showRecipe(target.dataset.recipe);
     if (target.dataset.resource) { const r = resources.find(r => r.id === target.dataset.resource); if (r) downloadAsset(r.asset, r.id + '.png'); }
     if (target.dataset.sheet) { const i = items.find(i => i.id === target.dataset.sheet); if (i?.recipe?.sheet) downloadAsset(i.recipe.sheet, i.id + '-cheat-sheet.png'); }
   });
   document.addEventListener('keydown', event => { if (event.key === '/' && profile && !event.ctrlKey && !event.metaKey && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName) && !$('dialog[open]')) { const input = location.hash === '#recipes' ? $('#recipe-search') : location.hash === '#register' ? $('#register-search') : null; if (input) { event.preventDefault(); input.focus(); } } });
   const saleButton=document.createElement('button'); saleButton.id='complete-sale'; saleButton.className='button primary full'; saleButton.type='button'; saleButton.textContent='Complete sale'; saleButton.disabled=true;
+  const discountControls=document.createElement('section'); discountControls.id='discount-controls'; discountControls.hidden=true;
+  const discountBreakdown=document.createElement('div'); discountBreakdown.id='discount-breakdown'; discountBreakdown.hidden=true;
+  $('.order-footer .total-row').before(discountControls,discountBreakdown);
   const pending=document.createElement('p'); pending.id='sale-pending'; pending.className='notice'; pending.hidden=true; pending.textContent='This sale is awaiting confirmation. Retry to check or save it safely; it will only be recorded once.';
   $('#copy-order').before(pending,saleButton); $('#copy-order').classList.replace('primary','secondary');
   saleButton.addEventListener('click',completeSale);

@@ -1,11 +1,15 @@
 # Grin & Grill Staff Hub
 
-Upload this folder's contents to a public GitHub repository. In Settings > Pages choose main /docs.
+Live staff login: https://reggiegrey36.github.io/grin-and-grill-staff/
 
-The website is configured for the Grin & Grill Supabase project. Only the login screen and application code are public. Staff must sign in to access the menu, recipes and register. The owner also has Manage: sales reports, staff logins, prices and recipes.
+GitHub Pages publishes the codex/site-launch branch, /docs folder. Only the login screen and application code are public. Staff must sign in to access the menu, recipes and register.
 
-Open setup.html once to create the owner account using the separately supplied private setup code. Never upload that code or any private project files.
+The owner manages staff logins, prices, recipes, discounts and sales reports. Manage > Staff logins assigns Employee or Supervisor access. Only supervisors and the owner can apply discount buttons; only the owner can create, edit, disable or delete them.
 
-Complete sale records the order against the signed-in employee. Clear discards an unfinished order. Sales reports keep historical prices and employee names.
+One percentage or fixed-dollar discount applies per order. Percentages round to whole dollars; fixed discounts cannot reduce the charge below zero. Complete sale records the order and discount against the signed-in employee. Clear discards an unfinished order. Historical sales keep original prices, discounts and employee names.
 
-No passwords or privileged API keys belong in this repository. The publishable key in config.js is intended for browser use.
+Manage > Menu & recipes has a No recipe needed status for ready-to-sell items.
+
+The owner account is already set up. New employees use their private activation link once to choose a password, then use the normal login page.
+
+No passwords, setup codes, private assets or privileged API keys belong in this repository. The publishable key in config.js is intended for browser use; the configured database enforces access.

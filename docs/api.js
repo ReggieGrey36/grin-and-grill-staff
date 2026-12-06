@@ -45,6 +45,8 @@
       try { const details = await response.json(); if(route.startsWith('/functions/v1/staff-admin') && typeof details.error === 'string') error.message = details.error;
         if(details.message?.includes('MENU_CHANGED')) error.message='The menu changed. Refresh it and check the total before completing this sale.';
         if(details.message?.includes('SALE_CONFLICT')) error.message='This order was already saved. Refresh before starting another order.';
+        if(details.message?.includes('DISCOUNT_CHANGED')) { error.code='DISCOUNT_CHANGED'; error.message='That discount changed or is no longer available. Refresh, choose a discount and check the total.'; }
+        if(details.message?.includes('SUPERVISOR_REQUIRED')) { error.code='SUPERVISOR_REQUIRED'; error.message='Only supervisors and the owner can apply discounts. Refresh to update your access.'; }
       } catch {}
       throw error;
     }
@@ -114,8 +116,8 @@
     if (token) { try { await raw('/auth/v1/logout?scope=local', { method: 'POST', token }); } catch {} }
   }
   async function loadData() {
-    const [items, resources] = await Promise.all([request('/rest/v1/menu_items?select=*&active=eq.true&order=sort_order.asc'), request('/rest/v1/menu_resources?select=*&order=sort_order.asc')]);
-    return { items: GGCore.validateItems(items), resources: Array.isArray(resources) ? resources : [] };
+    const [items, resources, discounts] = await Promise.all([request('/rest/v1/menu_items?select=*&active=eq.true&order=sort_order.asc'), request('/rest/v1/menu_resources?select=*&order=sort_order.asc'), listDiscounts()]);
+    return { items: GGCore.validateItems(items), resources: Array.isArray(resources) ? resources : [], discounts };
   }
   async function asset(file) {
     if (typeof file !== 'string' || !/^[a-z0-9/_-]+\.(png|jpe?g|webp)$/i.test(file) || file.startsWith('/') || file.includes('..')) throw new Error('Invalid asset.');
@@ -132,8 +134,11 @@
   const uploadAsset = (file, name) => request('/storage/v1/object/'+encodeURIComponent(config.storageBucket)+'/'+name.split('/').map(encodeURIComponent).join('/'), {method:'POST',body:file,headers:{'x-upsert':'true'}});
   const setupOwner = values => raw('/functions/v1/staff-admin', {method:'POST',body:{...values,action:'setup_owner'}});
   const activateStaff = values => raw('/functions/v1/staff-admin', {method:'POST',body:{...values,action:'activate_staff'}});
-  const completeSale = (id, lines) => request('/rest/v1/rpc/complete_sale', {method:'POST',body:{p_id:id,p_lines:lines}});
+  const listDiscounts = () => request('/rest/v1/discounts?select=*&order=name.asc');
+  const saveDiscount = (discount, existing) => request('/rest/v1/discounts'+(existing?'?id=eq.'+encodeURIComponent(discount.id):''), {method:existing?'PATCH':'POST',body:discount,headers:{Prefer:'return=representation'}});
+  const deleteDiscount = id => request('/rest/v1/discounts?id=eq.'+encodeURIComponent(id), {method:'DELETE',headers:{Prefer:'return=representation'}});
+  const completeSale = (id, lines, discount = null) => request('/rest/v1/rpc/complete_sale', {method:'POST',body:{p_id:id,p_lines:lines,p_discount:discount}});
   const salesReport = (from,to) => request('/rest/v1/rpc/sales_report', {method:'POST',body:{p_from:from,p_to:to}});
   const saleDetails = id => request('/rest/v1/sale_lines?sale_id=eq.'+encodeURIComponent(id)+'&select=*&order=item_name.asc');
-  window.GGApi = { configured, localPreview, login, restore, logout, loadData, staff, asset, clear, manage, saveItem, deleteItem, uploadAsset, setupOwner, activateStaff, completeSale, salesReport, saleDetails };
+  window.GGApi = { configured, localPreview, login, restore, logout, loadData, staff, asset, clear, manage, saveItem, deleteItem, uploadAsset, setupOwner, activateStaff, listDiscounts, saveDiscount, deleteDiscount, completeSale, salesReport, saleDetails };
 })();

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Grin & Grill employee dashboard, order register and recipe book.">
+  <meta name="theme-color" content="#111014">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Grin & Grill · Staff Hub</title>
+  <link rel="icon" href="assets/logo.png" type="image/png">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="manage.css">
+  <script src="config.js" defer></script>
+  <script src="core.js" defer></script>
+  <script src="api.js" defer></script>
+  <script src="app.js" defer></script>
+  <script src="manage.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <div id="preview-banner" class="preview-banner" hidden>LOCAL PREVIEW · Sign-in is simulated. This preview is not a live staff account.</div>
+  <section id="login-view" class="login-layout">
+    <div class="login-brand">
+      <img src="assets/logo.png" class="login-logo" alt="Grin & Grill">
+      <p class="eyebrow">BEHIND THE GRIN</p>
+      <h1>Your shift.<br>Your station.</h1>
+      <p class="login-intro">Everything the team needs, from the first order to the last scoop.</p>
+      <div class="login-features"><span>Register</span><i></i><span>Recipes</span><i></i><span>Menu reference</span></div>
+      <p class="login-footnote">Grin & Grill · Staff Hub</p>
+    </div>
+    <div class="login-form-wrap">
+      <div class="login-card">
+        <div class="small-mark" aria-hidden="true">✦</div>
+        <p class="eyebrow">STAFF ENTRANCE</p>
+        <h2>Welcome back.</h2>
+        <p class="muted">Sign in to open your station.</p>
+        <form id="login-form">
+          <label for="username">Username</label>
+          <input id="username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="24" placeholder="Your username" required>
+          <div class="field-label"><label for="password">Password</label><button id="toggle-password" type="button" class="text-button" aria-pressed="false">Show</button></div>
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+          <p id="login-error" class="form-message" role="alert" hidden></p>
+          <button id="sign-in" class="button primary full" type="submit">Sign in</button>
+        </form>
+        <button id="preview-login" class="button secondary full" type="button" hidden>Open local preview</button>
+        <p class="login-help"><a href="activate.html">First time? Choose your password</a></p>
+        <p class="login-help">Need access or a password reset?<br>Ask your manager.</p>
+        <p id="configuration-note" class="notice" hidden>Staff sign-in is being connected. Please check back once setup is complete.</p>
+      </div>
+    </div>
+  </section>
+  <div id="staff-app" class="app-shell" hidden>
+    <aside class="sidebar">
+      <a class="brand" href="#dashboard" aria-label="Grin & Grill dashboard"><img src="assets/logo.png" alt="Grin & Grill"><span>STAFF HUB</span></a>
+      <p class="nav-label">YOUR WORKSPACE</p>
+      <nav aria-label="Main navigation">
+        <a href="#dashboard" data-route="dashboard"><span class="nav-icon" data-icon="dashboard"></span><span>Dashboard</span></a>
+        <a href="#register" data-route="register"><span class="nav-icon" data-icon="register"></span><span>Register</span><span id="nav-cart-count" class="nav-count" hidden>0</span></a>
+        <a href="#recipes" data-route="recipes"><span class="nav-icon" data-icon="book"></span><span>Recipes</span></a>
+        <a href="#manage" data-route="manage" id="manage-nav" hidden><span class="nav-icon" data-icon="settings"></span><span>Manage</span></a>
+      </nav>
+      <div class="sidebar-bottom"><div class="brand-diamond">◆</div><strong>Good food. Big grins.</strong><span>One order at a time.</span></div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar"><div><span class="topbar-brand">GRIN & GRILL</span><span class="topbar-divider">/</span><span id="page-context">Dashboard</span></div><div class="user-controls"><span id="staff-name"></span><button id="sign-out" class="button ghost compact" type="button">Sign out</button></div></header>
+      <main id="main-content" tabindex="-1">
+        <section id="dashboard-view" class="page-view"></section>
+        <section id="register-view" class="page-view" hidden>
+          <div class="page-heading"><div><p class="eyebrow">TAKE AN ORDER</p><h1>Register</h1><p class="muted">Tap an item to add it. We’ll do the maths.</p></div><button class="button secondary mobile-order-link" id="view-order" type="button">View order <span id="mobile-total">$0</span></button></div>
+          <div class="register-layout">
+            <div class="menu-browser">
+              <div class="search-wrap"><span data-icon="search"></span><input id="register-search" type="search" aria-label="Search the menu" placeholder="Search food or drinks…" autocomplete="off"></div>
+              <div class="filter-bar"><div class="segmented" id="register-kind" aria-label="Menu type"><button type="button" data-kind="all" aria-pressed="true">All</button><button type="button" data-kind="food" aria-pressed="false">Food</button><button type="button" data-kind="drink" aria-pressed="false">Drinks</button></div><div class="select-wrap"><select id="register-category" aria-label="Filter menu category"><option value="all">All categories</option></select></div></div>
+              <div class="list-heading"><h2 id="register-results-heading">The menu</h2><span id="register-result-count" class="muted"></span></div>
+              <div id="register-grid" class="product-grid"></div>
+            </div>
+            <aside id="order-panel" class="order-panel" aria-label="Current order">
+              <div class="order-heading"><div><p class="eyebrow">CURRENT ORDER</p><h2>Your order <span id="order-count" class="count-pill">0</span></h2></div><button id="clear-order" class="text-button" type="button" disabled>Clear</button></div>
+              <div id="order-lines"></div>
+              <div class="order-footer"><div class="total-row"><span>Total to charge</span><strong id="order-total" aria-live="polite" aria-atomic="true">$0</strong></div><button id="copy-order" class="button primary full" type="button" disabled><span data-icon="copy"></span>Copy order</button><p class="order-note">This order stays in this tab. Clear it when you’re ready for the next customer.</p></div>
+            </aside>
+          </div>
+        </section>
+        <section id="recipes-view" class="page-view" hidden>
+          <div class="page-heading"><div><p class="eyebrow">THE KITCHEN REFERENCE</p><h1>Recipe book</h1><p class="muted">Choose an item to see its ingredients and equipment.</p></div></div>
+          <div class="recipe-toolbar"><div class="search-wrap"><span data-icon="search"></span><input id="recipe-search" type="search" aria-label="Search recipes" placeholder="Find a recipe…" autocomplete="off"></div><div class="segmented" id="recipe-kind" aria-label="Recipe type"><button type="button" data-kind="all" aria-pressed="true">All</button><button type="button" data-kind="food" aria-pressed="false">Food</button><button type="button" data-kind="drink" aria-pressed="false">Drinks</button></div></div>
+          <div class="list-heading"><h2>Menu recipes</h2><span id="recipe-result-count" class="muted"></span></div>
+          <div id="recipe-grid" class="recipe-grid"></div>
+        </section>
+        <section id="manage-view" class="page-view" hidden></section>
+      </main>
+      <footer class="site-footer">Grin & Grill <span>◆</span> Made for the team</footer>
+    </div>
+  </div>
+  <dialog id="recipe-dialog" aria-labelledby="recipe-dialog-title"><button id="close-recipe" class="dialog-close" type="button" aria-label="Close recipe">×</button><div id="recipe-detail"></div></dialog>
+  <dialog id="copy-dialog" aria-labelledby="copy-dialog-title"><button id="close-copy" class="dialog-close" type="button" aria-label="Close order text">×</button><h2 id="copy-dialog-title">Your order</h2><p class="muted">Select and copy the order below.</p><textarea id="order-copy-text" readonly aria-label="Order to copy"></textarea></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden><span id="toast-message"></span><button id="undo-clear" type="button" hidden>Undo</button></div>
+  <noscript>This staff site needs JavaScript enabled to sign in and use the register.</noscript>
+</body>
+</html>

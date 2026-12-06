@@ -1,0 +1,139 @@
+(function () {
+  'use strict';
+  const config = window.GG_CONFIG || {};
+  const SESSION_KEY = 'grin-staff-session-v1';
+  const localPreview = config.preview === true && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+  const assets = new Map();
+  let session = null;
+  let refreshing = null;
+  let sessionVersion = 0;
+  function assertCurrent(version) {
+    if (version !== sessionVersion) throw new Error('Your session changed. Please sign in again.');
+  }
+  function configured() {
+    try {
+      const url = new URL(config.supabaseUrl);
+      return ((url.protocol === 'https:' && url.hostname.endsWith('.supabase.co')) || (localPreview && url.origin === location.origin)) &&
+        !url.username && !url.password && typeof config.publishableKey === 'string' && config.publishableKey.startsWith('sb_publishable_');
+    } catch { return false; }
+  }
+  function clear() {
+    sessionVersion++;
+    session = null;
+    refreshing = null;
+    try { sessionStorage.removeItem(SESSION_KEY); } catch {}
+    for (const value of assets.values()) value.then(url => URL.revokeObjectURL(url)).catch(() => {});
+    assets.clear();
+  }
+  function remember(value, version) {
+    assertCurrent(version);
+    if (!value?.access_token || !value?.refresh_token || !value?.user?.id) throw new Error('Sign-in could not be completed.');
+    session = { access_token: value.access_token, refresh_token: value.refresh_token, user: { id: value.user.id }, expires_at: value.expires_at || Math.floor(Date.now() / 1000) + Number(value.expires_in || 3600) };
+    try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch {}
+  }
+  async function raw(route, { method = 'GET', body, token, binary = false, headers = {} } = {}) {
+    if (!configured()) throw new Error('Staff sign-in is not connected yet.');
+    let response;
+    try {
+      response = await fetch(config.supabaseUrl.replace(/\/$/, '') + route, { method, cache: 'no-store',
+        headers: { apikey: config.publishableKey, ...(token ? { Authorization: 'Bearer ' + token } : {}), ...(body !== undefined ? { 'Content-Type': body instanceof Blob ? body.type : 'application/json' } : {}), ...headers },
+        body: body === undefined ? undefined : body instanceof Blob ? body : JSON.stringify(body), signal: AbortSignal.timeout(20000) });
+    } catch { throw new Error('Cannot reach staff sign-in. Check your connection and try again.'); }
+    if (!response.ok) {
+      const error = new Error(response.status === 429 ? 'Too many attempts. Please wait a moment and try again.' : response.status >= 500 ? 'The staff service is temporarily unavailable. Try again shortly.' : 'The request could not be completed.');
+      error.status = response.status;
+      try { const details = await response.json(); if(route.startsWith('/functions/v1/staff-admin') && typeof details.error === 'string') error.message = details.error;
+        if(details.message?.includes('MENU_CHANGED')) error.message='The menu changed. Refresh it and check the total before completing this sale.';
+        if(details.message?.includes('SALE_CONFLICT')) error.message='This order was already saved. Refresh before starting another order.';
+      } catch {}
+      throw error;
+    }
+    if (binary) {
+      if (!response.headers.get('content-type')?.startsWith('image/')) throw new Error('The image could not be loaded.');
+      return response.blob();
+    }
+    const text = await response.text();
+    return text ? JSON.parse(text) : null;
+  }
+  async function refresh() {
+    if (refreshing) return refreshing;
+    if (!session?.refresh_token) throw new Error('Please sign in again.');
+    const version = sessionVersion;
+    const refreshToken = session.refresh_token;
+    refreshing = (async () => {
+      try { remember(await raw('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: refreshToken } }), version); }
+      catch (error) { if (version === sessionVersion) { clear(); window.dispatchEvent(new CustomEvent('gg:session-ended')); } throw error; }
+      finally { if (version === sessionVersion) refreshing = null; }
+    })();
+    return refreshing;
+  }
+  async function request(route, options = {}) {
+    if (!session) throw new Error('Please sign in again.');
+    const version = sessionVersion;
+    if (session.expires_at < Date.now() / 1000 + 60) await refresh();
+    assertCurrent(version);
+    try { const value = await raw(route, { ...options, token: session.access_token }); assertCurrent(version); return value; }
+    catch (error) {
+      assertCurrent(version);
+      if (error.status === 401) {
+        await refresh();
+        assertCurrent(version);
+        try { const value = await raw(route, { ...options, token: session.access_token }); assertCurrent(version); return value; }
+        catch (retryError) { if (version === sessionVersion && [401, 403].includes(retryError.status)) { clear(); window.dispatchEvent(new CustomEvent('gg:session-ended')); } throw retryError; }
+      }
+      if (error.status === 403) { clear(); window.dispatchEvent(new CustomEvent('gg:session-ended')); }
+      throw error;
+    }
+  }
+  async function staff() {
+    const version = sessionVersion;
+    const user = await request('/auth/v1/user');
+    assertCurrent(version);
+    const profiles = await request('/rest/v1/staff_members?select=user_id,display_name,active,role&user_id=eq.' + encodeURIComponent(user.id));
+    assertCurrent(version);
+    if (!Array.isArray(profiles) || profiles[0]?.active !== true || profiles[0]?.user_id !== user.id) { clear(); throw new Error('Your account does not have active staff access. Please ask your manager.'); }
+    return profiles[0];
+  }
+  async function login(username, password) {
+    clear();
+    const version = sessionVersion;
+    try { remember(await raw('/functions/v1/staff-admin', { method:'POST',body:{action:'login',username,password} }),version); }
+    catch (error) { if ([400, 401, 422].includes(error.status)) throw new Error('Username or password not recognised. Please try again.'); throw error; }
+    try { return await staff(); } catch (error) { if (version === sessionVersion) clear(); throw error; }
+  }
+  async function restore() {
+    if (!configured()) return null;
+    try { session = JSON.parse(sessionStorage.getItem(SESSION_KEY)); } catch { return null; }
+    if (!session?.access_token || !session?.refresh_token || !session?.user?.id) { clear(); return null; }
+    const version = sessionVersion;
+    try { return await staff(); } catch (error) { if (version === sessionVersion) clear(); throw error; }
+  }
+  async function logout() {
+    const token = session?.access_token;
+    clear();
+    if (token) { try { await raw('/auth/v1/logout?scope=local', { method: 'POST', token }); } catch {} }
+  }
+  async function loadData() {
+    const [items, resources] = await Promise.all([request('/rest/v1/menu_items?select=*&active=eq.true&order=sort_order.asc'), request('/rest/v1/menu_resources?select=*&order=sort_order.asc')]);
+    return { items: GGCore.validateItems(items), resources: Array.isArray(resources) ? resources : [] };
+  }
+  async function asset(file) {
+    if (typeof file !== 'string' || !/^[a-z0-9/_-]+\.(png|jpe?g|webp)$/i.test(file) || file.startsWith('/') || file.includes('..')) throw new Error('Invalid asset.');
+    if (!assets.has(file)) {
+      const pending = request('/storage/v1/object/authenticated/' + encodeURIComponent(config.storageBucket || 'grin-staff-assets') + '/' + file.split('/').map(encodeURIComponent).join('/'), { binary: true }).then(blob => URL.createObjectURL(blob));
+      assets.set(file, pending);
+      pending.catch(() => assets.delete(file));
+    }
+    return assets.get(file);
+  }
+  const manage = (action, values = {}) => request('/functions/v1/staff-admin', {method:'POST',body:{...values,action}});
+  const saveItem = (item, existing) => request('/rest/v1/menu_items' + (existing ? '?id=eq.'+encodeURIComponent(item.id) : ''), {method:existing?'PATCH':'POST',body:item,headers:{Prefer:'return=representation'}});
+  const deleteItem = id => request('/rest/v1/menu_items?id=eq.'+encodeURIComponent(id), {method:'DELETE',headers:{Prefer:'return=representation'}});
+  const uploadAsset = (file, name) => request('/storage/v1/object/'+encodeURIComponent(config.storageBucket)+'/'+name.split('/').map(encodeURIComponent).join('/'), {method:'POST',body:file,headers:{'x-upsert':'true'}});
+  const setupOwner = values => raw('/functions/v1/staff-admin', {method:'POST',body:{...values,action:'setup_owner'}});
+  const activateStaff = values => raw('/functions/v1/staff-admin', {method:'POST',body:{...values,action:'activate_staff'}});
+  const completeSale = (id, lines) => request('/rest/v1/rpc/complete_sale', {method:'POST',body:{p_id:id,p_lines:lines}});
+  const salesReport = (from,to) => request('/rest/v1/rpc/sales_report', {method:'POST',body:{p_from:from,p_to:to}});
+  const saleDetails = id => request('/rest/v1/sale_lines?sale_id=eq.'+encodeURIComponent(id)+'&select=*&order=item_name.asc');
+  window.GGApi = { configured, localPreview, login, restore, logout, loadData, staff, asset, clear, manage, saveItem, deleteItem, uploadAsset, setupOwner, activateStaff, completeSale, salesReport, saleDetails };
+})();

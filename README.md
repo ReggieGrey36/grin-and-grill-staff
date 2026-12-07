@@ -4,7 +4,7 @@ Live staff login: https://reggiegrey36.github.io/grin-and-grill-staff/
 
 GitHub Pages publishes the codex/site-launch branch, /docs folder. Only the login screen and application code are public. Staff must sign in to access the menu, recipes and register.
 
-The owner manages staff logins, prices, recipes, discounts and sales reports. Manage > Staff logins assigns Employee or Supervisor access. Only supervisors and the owner can apply discount buttons; only the owner can create, edit, disable or delete them.
+The owner manages staff logins, prices, recipes, discounts and sales reports. Manage > Staff logins assigns Employee, Food Truck or Supervisor access. Only supervisors and the owner can apply discount buttons; only the owner can create, edit, disable or delete them.
 
 One percentage or fixed-dollar discount applies per order. Percentages round to whole dollars; fixed discounts cannot reduce the charge below zero. Complete sale records the order and discount against the signed-in employee. Clear discards an unfinished order. Historical sales keep original prices, discounts and employee names.
 
@@ -13,3 +13,7 @@ Manage > Menu & recipes has a No recipe needed status for ready-to-sell items.
 The owner account is already set up. New employees use their private activation link once to choose a password, then use the normal login page.
 
 No passwords, setup codes, private assets or privileged API keys belong in this repository. The publishable key in config.js is intended for browser use; the configured database enforces access.
+
+Food trucks: the owner and supervisors can add and rename trucks, load or remove stock, record physical counts and review sales, orders, stock movements and discrepancies. Food Truck users see quantities only. All three roles can activate a truck from the dashboard and sell from its stock.
+
+Staff food records the whole order at no charge, deducts stock and has a 45-minute cooldown per login across trucks. It appears separately in truck logs and is excluded from sales revenue. Physical counts preserve differences without overwriting expected stock.

@@ -47,6 +47,8 @@
         if(details.message?.includes('SALE_CONFLICT')) error.message='This order was already saved. Refresh before starting another order.';
         if(details.message?.includes('DISCOUNT_CHANGED')) { error.code='DISCOUNT_CHANGED'; error.message='That discount changed or is no longer available. Refresh, choose a discount and check the total.'; }
         if(details.message?.includes('SUPERVISOR_REQUIRED')) { error.code='SUPERVISOR_REQUIRED'; error.message='Only supervisors and the owner can apply discounts. Refresh to update your access.'; }
+        const truckErrors={TRUCK_ACCESS_REQUIRED:'Food Truck, Supervisor or Owner access is required.',TRUCK_MANAGER_REQUIRED:'Only supervisors and the owner can manage trucks.',TRUCK_CONTEXT_CHANGED:'Your active truck changed. Refresh and check the order before saving.',TRUCK_NOT_FOUND:'That truck is no longer available.',INSUFFICIENT_TRUCK_STOCK:'The truck does not have enough stock for this order. Check its stock and adjust the order.',STAFF_FOOD_COOLDOWN:'Staff food is limited to once every 45 minutes per login across all trucks.',STAFF_FOOD_REQUIRES_TRUCK:'Activate your food truck before recording staff food. Discounts cannot be combined with staff food.',STOCK_LIMIT:'A truck can hold at most 1,000,000 of one item.',INVALID_TRUCK_NAME:'Enter a truck name of 1–80 characters.',INVALID_TRUCK_REQUEST:'Check the truck details, quantity and reason.',STOCK_ITEM_NOT_FOUND:'That item has no stock record on this truck.'};
+        for(const [code,message] of Object.entries(truckErrors))if(details.message?.includes(code)){error.code=code;error.message=message;}
       } catch {}
       throw error;
     }
@@ -116,8 +118,8 @@
     if (token) { try { await raw('/auth/v1/logout?scope=local', { method: 'POST', token }); } catch {} }
   }
   async function loadData() {
-    const [items, resources, discounts] = await Promise.all([request('/rest/v1/menu_items?select=*&active=eq.true&order=sort_order.asc'), request('/rest/v1/menu_resources?select=*&order=sort_order.asc'), listDiscounts()]);
-    return { items: GGCore.validateItems(items), resources: Array.isArray(resources) ? resources : [], discounts };
+    const [items, resources, discounts, trucks] = await Promise.all([request('/rest/v1/menu_items?select=*&active=eq.true&order=sort_order.asc'), request('/rest/v1/menu_resources?select=*&order=sort_order.asc'), listDiscounts(), truckOverview()]);
+    return { items: GGCore.validateItems(items), resources: Array.isArray(resources) ? resources : [], discounts, trucks };
   }
   async function asset(file) {
     if (typeof file !== 'string' || !/^[a-z0-9/_-]+\.(png|jpe?g|webp)$/i.test(file) || file.startsWith('/') || file.includes('..')) throw new Error('Invalid asset.');
@@ -137,8 +139,12 @@
   const listDiscounts = () => request('/rest/v1/discounts?select=*&order=name.asc');
   const saveDiscount = (discount, existing) => request('/rest/v1/discounts'+(existing?'?id=eq.'+encodeURIComponent(discount.id):''), {method:existing?'PATCH':'POST',body:discount,headers:{Prefer:'return=representation'}});
   const deleteDiscount = id => request('/rest/v1/discounts?id=eq.'+encodeURIComponent(id), {method:'DELETE',headers:{Prefer:'return=representation'}});
-  const completeSale = (id, lines, discount = null) => request('/rest/v1/rpc/complete_sale', {method:'POST',body:{p_id:id,p_lines:lines,p_discount:discount}});
+  const completeSale = (id, lines, discount = null, context = null) => request('/rest/v1/rpc/complete_sale', {method:'POST',body:{p_id:id,p_lines:lines,p_discount:discount,p_context:context}});
+  const truckOverview = () => request('/rest/v1/rpc/truck_overview',{method:'POST',body:{}});
+  const setActiveTruck = (id,expected) => request('/rest/v1/rpc/set_active_truck',{method:'POST',body:{p_truck_id:id,p_expected_truck_id:expected}});
+  const truckChange = (id,change) => request('/rest/v1/rpc/truck_change',{method:'POST',body:{p_id:id,p_request:change}});
+  const truckReport = (id,from,to,salesOffset=0,movesOffset=0) => request('/rest/v1/rpc/truck_report',{method:'POST',body:{p_truck_id:id,p_from:from,p_to:to,p_sales_offset:salesOffset,p_moves_offset:movesOffset}});
   const salesReport = (from,to) => request('/rest/v1/rpc/sales_report', {method:'POST',body:{p_from:from,p_to:to}});
   const saleDetails = id => request('/rest/v1/sale_lines?sale_id=eq.'+encodeURIComponent(id)+'&select=*&order=item_name.asc');
-  window.GGApi = { configured, localPreview, login, restore, logout, loadData, staff, asset, clear, manage, saveItem, deleteItem, uploadAsset, setupOwner, activateStaff, listDiscounts, saveDiscount, deleteDiscount, completeSale, salesReport, saleDetails };
+  window.GGApi = { configured, localPreview, login, restore, logout, loadData, staff, asset, clear, manage, saveItem, deleteItem, uploadAsset, setupOwner, activateStaff, listDiscounts, saveDiscount, deleteDiscount, completeSale, salesReport, saleDetails, truckOverview, setActiveTruck, truckChange, truckReport };
 })();

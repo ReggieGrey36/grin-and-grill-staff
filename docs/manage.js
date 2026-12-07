@@ -110,12 +110,12 @@
       $('#add-staff').onclick=()=>staffForm();$('#manage-content').onclick=e=>{const reset=e.target.closest('[data-reset-staff]'),del=e.target.closest('[data-delete-staff]'),renew=e.target.closest('[data-renew-setup]');if(reset)staffForm(reset.dataset.resetStaff);if(del)deleteStaff(del.dataset.deleteStaff);if(renew)renewSetup(renew.dataset.renewSetup,renew);};
       for(const member of staff.filter(s=>s.role!=='owner')) {
         const cell=$(`[data-delete-staff="${member.user_id}"]`).closest('tr').children[2];
-        cell.innerHTML=`<select data-staff-role="${E(member.user_id)}" aria-label="Role for ${E(member.display_name)}"><option value="staff" ${member.role==='staff'?'selected':''}>Employee</option><option value="supervisor" ${member.role==='supervisor'?'selected':''}>Supervisor</option></select>${member.needs_setup?'<small>Awaiting first login</small>':!member.active?'<small>Revoked</small>':''}`;
+        cell.innerHTML=`<select data-staff-role="${E(member.user_id)}" aria-label="Role for ${E(member.display_name)}"><option value="staff" ${member.role==='staff'?'selected':''}>Employee</option><option value="food_truck" ${member.role==='food_truck'?'selected':''}>Food Truck</option><option value="supervisor" ${member.role==='supervisor'?'selected':''}>Supervisor</option></select>${member.needs_setup?'<small>Awaiting first login</small>':!member.active?'<small>Revoked</small>':''}`;
       }
       $('#manage-content').onchange=async e=>{
         const select=e.target.closest('[data-staff-role]');if(!select||!owner())return;
         const member=staff.find(s=>s.user_id===select.dataset.staffRole),previous=member.role;select.disabled=true;
-        try{await A.manage('set_role',{user_id:member.user_id,role:select.value});member.role=select.value;P.toast(member.display_name+' is now '+(member.role==='supervisor'?'a supervisor. They can refresh to see discount buttons.':'an employee. Discount access is removed.'));}
+        try{await A.manage('set_role',{user_id:member.user_id,role:select.value});member.role=select.value;P.toast(member.display_name+' is now '+(member.role==='supervisor'?'a supervisor. Refresh to update access.':member.role==='food_truck'?'a food truck driver. Refresh to see Food trucks.':'an employee. Truck and discount access are removed.'));}
         catch(error){select.value=previous;P.toast(error.message);}finally{select.disabled=false;}
       };
     }catch(error){if(version===epoch)$('#manage-content').innerHTML=errorBox(error.message);}

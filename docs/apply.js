@@ -2,8 +2,8 @@
  'use strict';
  const $=s=>document.querySelector(s),E=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const token=location.hash.slice(1),config=window.GG_CONFIG||{},storageKey='grin-application-'+token;
- let form=null,pending=null,busy=false,draft={};
- const messages={APPLICATION_LINK_INVALID:'Use the full application link provided by management.',APPLICATION_FORM_CLOSED:'Applications are closed at the moment. You can check this same link again later.',APPLICATION_FORM_CHANGED:'The questions changed. Review your answers before submitting again.',INVALID_APPLICATION_ANSWERS:'Check the required questions and answer lengths before submitting.',APPLICATION_RETRY_CONFLICT:'This submission reference has already been used. Keep your reference and contact management.',APPLICATION_RATE_LIMIT:'A lot of applications have arrived just now. Please try again in a few minutes.'};
+ let form=null,pending=null,busy=false,draft={},discordId='';
+ const messages={INVALID_DISCORD_ID:'Enter your numeric Discord User ID (17–20 digits), not your username.',APPLICATION_LINK_INVALID:'Use the full application link provided by management.',APPLICATION_FORM_CLOSED:'Applications are closed at the moment. You can check this same link again later.',APPLICATION_FORM_CHANGED:'The questions changed. Review your answers before submitting again.',INVALID_APPLICATION_ANSWERS:'Check the required questions and answer lengths before submitting.',APPLICATION_RETRY_CONFLICT:'This submission reference has already been used. Keep your reference and contact management.',APPLICATION_RATE_LIMIT:'A lot of applications have arrived just now. Please try again in a few minutes.'};
  function read(){try{return JSON.parse(sessionStorage.getItem(storageKey))||{};}catch{return {};}}
  function save(values){try{sessionStorage.setItem(storageKey,JSON.stringify(values));}catch{}}
  async function rpc(name,body){
@@ -16,9 +16,10 @@
  function success(id){save({receipt:id});pending=null;$('#application-form').hidden=true;$('#application-message').hidden=true;$('#application-success').hidden=false;$('#application-reference').textContent=id;}
  async function load(){
   form=await rpc('get_application_form',{p_token:token});$('#application-title').textContent=form.title;$('#application-intro').textContent=form.introduction;
-  const saved=read();draft=saved.draft||draft;
+  const saved=read();draft=saved.draft||draft;discordId=saved.discordId||discordId;
   if(saved.receipt){success(saved.receipt);return;}
   pending=saved.pending||pending;
+  $('#discord-user-id').value=pending?.p_discord_user_id||discordId;
   if(!form.is_open&&!pending){$('#application-message').textContent=messages.APPLICATION_FORM_CLOSED;$('#application-form').hidden=true;return;}
   // A pending request keeps the exact original questions and answers until confirmed.
   if(pending&&saved.questions)form.questions=saved.questions;
@@ -31,17 +32,17 @@
   $('#application-form').hidden=false;$('#application-message').hidden=!pending;if(pending)$('#application-message').textContent='Your application is awaiting confirmation. Retry to confirm the same submission safely.';
   freeze(!!pending);
  }
- $('#application-form').addEventListener('input',()=>{if(!pending&&form){draft=answers();save({draft});}});
+ $('#application-form').addEventListener('input',()=>{if(!pending&&form){draft=answers();discordId=$('#discord-user-id').value.trim();save({draft,discordId});}});
  $('#application-form').onsubmit=async e=>{
   e.preventDefault();if(busy||!form)return;
   if($('#application-form [name=website]').value)return;
   busy=true;$('#submit-application').disabled=true;$('#application-error').hidden=true;
-  if(!pending){draft=answers();pending={p_token:token,p_id:crypto.randomUUID(),p_revision:form.revision,p_answers:draft};save({draft,pending,questions:form.questions});}
+  if(!pending){draft=answers();discordId=$('#discord-user-id').value.trim();pending={p_token:token,p_id:crypto.randomUUID(),p_revision:form.revision,p_answers:draft,p_discord_user_id:discordId};save({draft,discordId,pending,questions:form.questions});}
   freeze(true);
   try{const result=await rpc('submit_application',pending);success(result.id);}
   catch(error){
    const definite=error.status&&error.status<500&&error.status!==429;
-   if(definite&&error.code!=='APPLICATION_RETRY_CONFLICT'){pending=null;save({draft});freeze(false);}
+   if(definite&&error.code!=='APPLICATION_RETRY_CONFLICT'){pending=null;save({draft,discordId});freeze(false);}
    if(error.code==='APPLICATION_FORM_CHANGED'){try{await load();}catch{}}
    $('#application-error').textContent=definite?error.message:'The result is not confirmed yet. Retry sends the same application and cannot create a duplicate.';$('#application-error').hidden=false;
   }finally{busy=false;$('#submit-application').disabled=false;}

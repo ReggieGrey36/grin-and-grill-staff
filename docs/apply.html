@@ -11,9 +11,9 @@
   <link rel="icon" href="assets/logo.png" type="image/png">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="manage.css">
-  <link rel="stylesheet" href="applications.css?v=20261207-applications">
+  <link rel="stylesheet" href="applications.css?v=20261207-application-dms">
   <script src="config.js" defer></script>
-  <script src="apply.js?v=20261207-applications" defer></script>
+  <script src="apply.js?v=20261207-application-dms" defer></script>
 </head>
 <body class="application-page">
   <main class="application-shell">
@@ -22,6 +22,8 @@
     <form id="application-form" class="panel manage-form" hidden>
       <p class="muted">Use your character’s details. Questions marked * are required.</p>
       <div id="application-questions" class="application-questions"></div>
+      <label>Discord User ID *<input id="discord-user-id" type="text" inputmode="numeric" pattern="[0-9]{17,20}" minlength="17" maxlength="20" required aria-describedby="discord-id-help"></label>
+      <p id="discord-id-help" class="field-hint">Use your own numeric User ID, not your username. We use it to DM application updates privately. In Discord, enable Settings → Advanced → Developer Mode, then open your profile and choose Copy User ID. <a href="https://support.discord.com/hc/en-us/articles/206346498-Where-can-I-find-my-User-Server-Message-ID" target="_blank" rel="noreferrer">Help finding your ID</a>. You must share a server with our bot and allow DMs from server members.</p>
       <div class="application-honeypot" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label></div>
       <p id="application-error" class="form-message" role="alert" hidden></p>
       <button class="button primary full" id="submit-application" type="submit">Send application</button>

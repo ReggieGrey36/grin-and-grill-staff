@@ -52,6 +52,8 @@
         const assignments={TRUCK_ASSIGNMENT_REQUIRED:'Management must assign you to this truck. Refresh to see your current assignment.',TRUCK_ASSIGNMENT_CHANGED:'Another manager changed this assignment. Refresh and choose again.',TRUCK_STAFF_REQUIRED:'This account needs Food Truck, Supervisor or Owner access before it can be assigned.'};
         for(const [code,message] of Object.entries(assignments))if(details.message?.includes(code)){error.code=code;error.message=message;}
         if(details.message?.includes('TRUCK_NOT_EMPTY')){error.code='TRUCK_NOT_EMPTY';error.message='Remove the remaining stock before deleting this truck.';}
+        const applications={APPLICATION_OWNER_REQUIRED:'Only the owner can edit the application form.',APPLICATION_MANAGER_REQUIRED:'Supervisor or Owner access is required to review applications.',APPLICATION_FORM_CHANGED:'This form was changed in another session. Reopen Application form to load the latest questions before saving.',INVALID_APPLICATION_FORM:'Check the title, question text, answer types and choices. Keep 1–30 questions.',APPLICATION_NOT_FOUND:'That application could not be found.',INVALID_APPLICATION_VOTE:'Choose Yes or No for the interview vote.'};
+        for(const [code,message] of Object.entries(applications))if(details.message?.includes(code)){error.code=code;error.message=message;}
       } catch {}
       throw error;
     }
@@ -151,5 +153,10 @@
   const truckReport = (id,from,to,salesOffset=0,movesOffset=0) => request('/rest/v1/rpc/truck_report',{method:'POST',body:{p_truck_id:id,p_from:from,p_to:to,p_sales_offset:salesOffset,p_moves_offset:movesOffset}});
   const salesReport = (from,to) => request('/rest/v1/rpc/sales_report', {method:'POST',body:{p_from:from,p_to:to}});
   const saleDetails = id => request('/rest/v1/sale_lines?sale_id=eq.'+encodeURIComponent(id)+'&select=*&order=item_name.asc');
-  window.GGApi = { configured, localPreview, login, restore, logout, loadData, staff, asset, clear, manage, saveItem, deleteItem, uploadAsset, setupOwner, activateStaff, listDiscounts, saveDiscount, deleteDiscount, completeSale, salesReport, saleDetails, truckOverview, setActiveTruck, assignTruck, deleteTruck, truckChange, truckReport };
+  const applicationFormSettings=()=>request('/rest/v1/rpc/application_form_settings',{method:'POST',body:{}});
+  const saveApplicationForm=(revision,form)=>request('/rest/v1/rpc/save_application_form',{method:'POST',body:{p_revision:revision,p_form:form}});
+  const listApplications=(offset=0)=>request('/rest/v1/rpc/list_applications',{method:'POST',body:{p_offset:offset}});
+  const applicationDetail=id=>request('/rest/v1/rpc/application_detail',{method:'POST',body:{p_id:id}});
+  const voteApplication=(id,vote)=>request('/rest/v1/rpc/vote_application',{method:'POST',body:{p_id:id,p_vote:vote}});
+  window.GGApi = { configured, localPreview, login, restore, logout, loadData, staff, asset, clear, manage, saveItem, deleteItem, uploadAsset, setupOwner, activateStaff, listDiscounts, saveDiscount, deleteDiscount, completeSale, salesReport, saleDetails, truckOverview, setActiveTruck, assignTruck, deleteTruck, truckChange, truckReport, applicationFormSettings,saveApplicationForm,listApplications,applicationDetail,voteApplication };
 })();

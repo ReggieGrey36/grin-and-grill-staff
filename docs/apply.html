@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#111014">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Apply · Grin & Grill</title>
+  <link rel="icon" href="assets/logo.png" type="image/png">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="manage.css">
+  <link rel="stylesheet" href="applications.css?v=20261207-applications">
+  <script src="config.js" defer></script>
+  <script src="apply.js?v=20261207-applications" defer></script>
+</head>
+<body class="application-page">
+  <main class="application-shell">
+    <header class="application-brand"><img src="assets/logo.png" alt="Grin & Grill" width="100" height="100"><p class="eyebrow">JOIN THE TEAM</p><h1 id="application-title">Grin & Grill applications</h1><p id="application-intro" class="muted application-copy"></p></header>
+    <p id="application-message" class="notice" role="status">Loading application…</p>
+    <form id="application-form" class="panel manage-form" hidden>
+      <p class="muted">Use your character’s details. Questions marked * are required.</p>
+      <div id="application-questions" class="application-questions"></div>
+      <div class="application-honeypot" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label></div>
+      <p id="application-error" class="form-message" role="alert" hidden></p>
+      <button class="button primary full" id="submit-application" type="submit">Send application</button>
+    </form>
+    <section id="application-success" class="panel" hidden><p class="eyebrow">APPLICATION RECEIVED</p><h2>You’re on the list.</h2><p>Management can now review your application and vote on an interview.</p><p class="field-hint">Your reference: <strong id="application-reference"></strong></p></section>
+    <footer class="application-footer">Grin & Grill ◆ Good food. Big grins.</footer>
+  </main>
+</body>
+</html>

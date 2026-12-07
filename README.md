@@ -21,3 +21,5 @@ Staff food records the whole order at no charge, deducts stock and has a 45-minu
 Choose a truck in Food trucks to see only that truck's sales, transactions, stock logs and counts. The owner and supervisors use Assign staff to assign drivers or themselves to one truck. The assignment persists through inactive periods and sign-outs; dashboard activation uses only that assigned truck.
 
 Remove defaults to the full remaining item quantity. Zero-stock items disappear from current stock. Delete truck requires empty stock, clears assignments and preserves its records under Deleted truck records.
+
+Applications: Manage > Application form lets the owner copy a permanent unlisted application link and edit the questions. Applicants do not need staff logins. Management > Applications lets supervisors and the owner review original submissions and cast one changeable Yes/No interview vote each, with totals. Ordinary employees and Food Truck accounts cannot review applications. The actual application link is kept out of this public repository.

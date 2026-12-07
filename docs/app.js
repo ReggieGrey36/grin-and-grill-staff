@@ -12,8 +12,9 @@
   let saleBusy = false, saleAttempt = null;
   let truckState={trucks:[],active_truck_id:null,staff_food_available_at:null}, truckChanging=false, staffFood=false, previousStaffFood=false;
   const canTruck=()=>['owner','supervisor','food_truck'].includes(profile?.role);
+  const canManagement=()=>['owner','supervisor'].includes(profile?.role);
   const orderContext=()=>saleAttempt?(saleAttempt.context||{truck_id:null,staff_food:false}):{truck_id:canTruck()?truckState.active_truck_id:null,staff_food:staffFood&&canTruck()&&!!truckState.active_truck_id};
-  function syncTruckAccess(){ $('#trucks-nav').hidden=!canTruck();if(!canTruck()){truckState={trucks:[],active_truck_id:null};if(!saleAttempt)staffFood=false;} }
+  function syncTruckAccess(){ $('#management-nav').hidden=!canManagement();if(!canManagement()){$('#management-view').innerHTML='';window.GGApplications?.clear();}$('#trucks-nav').hidden=!canTruck();if(!canTruck()){truckState={trucks:[],active_truck_id:null};if(!saleAttempt)staffFood=false;} }
   let discounts = [], selectedDiscount = null, previousDiscount = null;
   const canDiscount = () => ['owner','supervisor'].includes(profile?.role);
   const discountSnapshot = d => d ? {id:d.id,name:d.name,kind:d.kind,amount:d.amount} : null;
@@ -59,7 +60,7 @@
   function route() {
     if (!profile) return;
     syncTruckAccess();
-    const allowed = ['dashboard','register','recipes',...(canTruck()?['trucks']:[]),...(profile.role==='owner'?['manage']:[])];
+    const allowed = ['dashboard','register','recipes',...(canTruck()?['trucks']:[]),...(canManagement()?['management']:[]),...(profile.role==='owner'?['manage']:[])];
     const name = allowed.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'dashboard';
     $$('.page-view').forEach(view => { view.hidden = view.id !== name + '-view'; });
     $$('[data-route]').forEach(link => { if (link.dataset.route === name) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current'); });
@@ -70,6 +71,7 @@
     if (name === 'recipes') renderRecipes();
     if (name === 'manage') window.GGManage?.render();
     if (name === 'trucks') window.GGTrucks?.render();
+    if (name === 'management') window.GGApplications?.render();
     decorate(); loadImages();
   }
   function renderDashboard() {
@@ -172,6 +174,7 @@
     discounts=[]; selectedDiscount=null; previousDiscount=null;
     $('#discount-controls').hidden=true; $('#discount-controls').innerHTML=''; $('#discount-breakdown').hidden=true; $('#discount-breakdown').innerHTML='';
     $('#manage-nav').hidden = true; $('#manage-view').innerHTML = ''; window.GGManage?.clear();
+    $('#management-nav').hidden=true;$('#management-view').innerHTML='';window.GGApplications?.clear();
     $('#staff-app').hidden = true; $('#login-view').hidden = false;
     $('#login-error').hidden = !message; $('#login-error').textContent = message;
     $('#password').value = '';
@@ -205,7 +208,7 @@
       syncTruckAccess();
       if(!canDiscount()) { selectedDiscount=null; saveCart(); }
       renderOrder();
-      if (version === accessVersion && !saleAttempt && !saleBusy && !$('dialog[open]') && !['#manage','#trucks'].includes(location.hash)) await refreshData(false);
+      if (version === accessVersion && !saleAttempt && !saleBusy && !$('dialog[open]') && !['#manage','#trucks','#management'].includes(location.hash)) await refreshData(false);
       if (version === accessVersion && navigate) route();
     } catch (error) {
       if (version !== accessVersion) return;

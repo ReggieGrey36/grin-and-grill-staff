@@ -17,10 +17,11 @@
   function render(){
     if(!owner())return;
     const root=$('#manage-view');epoch++;
-    root.innerHTML=`<div class="page-heading"><div><p class="eyebrow">OWNER’S OFFICE</p><h1>Manage</h1><p class="muted">Your team, your menu, and every completed sale.</p></div><span class="owner-badge">Owner access</span></div><div id="manage-tabs" class="segmented manage-tabs">${[['sales','Sales'],['menu','Menu & recipes'],['discounts','Discounts'],['staff','Staff logins']].map(([id,name])=>`<button type="button" data-manage-tab="${id}" aria-pressed="${tab===id}">${name}</button>`).join('')}</div><div id="manage-content"></div>`;
+    root.innerHTML=`<div class="page-heading"><div><p class="eyebrow">OWNER’S OFFICE</p><h1>Manage</h1><p class="muted">Your team, your menu, and every completed sale.</p></div><span class="owner-badge">Owner access</span></div><div id="manage-tabs" class="segmented manage-tabs">${[['sales','Sales'],['menu','Menu & recipes'],['discounts','Discounts'],['staff','Staff logins'],['application-form','Application form']].map(([id,name])=>`<button type="button" data-manage-tab="${id}" aria-pressed="${tab===id}">${name}</button>`).join('')}</div><div id="manage-content"></div>`;
     $('#manage-tabs').onclick=e=>{const b=e.target.closest('[data-manage-tab]');if(b){tab=b.dataset.manageTab;render();}};
     if(tab==='menu')renderMenu();if(tab==='staff')renderStaff();if(tab==='sales')renderSales();
     if(tab==='discounts')renderDiscounts();
+    if(tab==='application-form')window.GGApplications?.renderOwner();
   }
   async function renderDiscounts(){
     const version=epoch;$('#manage-content').innerHTML='<p class="muted">Loading discounts…</p>';

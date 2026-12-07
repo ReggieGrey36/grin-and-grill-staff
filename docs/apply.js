@@ -13,7 +13,10 @@
  }
  function answers(){return Object.fromEntries(form.questions.map(q=>[q.id,$('[data-answer="'+q.id+'"]').value]));}
  function freeze(frozen){$('#application-form').querySelectorAll('input,select,textarea').forEach(e=>e.disabled=frozen);$('#submit-application').textContent=frozen?'Retry sending application':'Send application';}
- function success(id){save({receipt:id});pending=null;$('#application-form').hidden=true;$('#application-message').hidden=true;$('#application-success').hidden=false;$('#application-reference').textContent=id;}
+ function success(id){save({receipt:id});pending=null;$('#application-form').hidden=true;$('#application-message').hidden=true;$('#application-success').hidden=false;$('#application-reference').textContent=id;
+  const invite=form?.discord_invite_url||'',valid=/^https:\/\/(discord\.gg\/|discord\.com\/invite\/)[A-Za-z0-9_-]{1,100}\/?$/.test(invite),button=$('#join-application-discord');
+  $('#application-discord-invite').hidden=!valid;if(valid)button.href=invite;else button.removeAttribute('href');
+ }
  async function load(){
   form=await rpc('get_application_form',{p_token:token});$('#application-title').textContent=form.title;$('#application-intro').textContent=form.introduction;
   const saved=read();draft=saved.draft||draft;discordId=saved.discordId||discordId;

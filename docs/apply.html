@@ -11,9 +11,9 @@
   <link rel="icon" href="assets/logo.png" type="image/png">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="manage.css">
-  <link rel="stylesheet" href="applications.css?v=20261207-application-dms">
+  <link rel="stylesheet" href="applications.css?v=20261207-discord-invite">
   <script src="config.js" defer></script>
-  <script src="apply.js?v=20261207-application-dms" defer></script>
+  <script src="apply.js?v=20261207-discord-invite" defer></script>
 </head>
 <body class="application-page">
   <main class="application-shell">
@@ -28,7 +28,7 @@
       <p id="application-error" class="form-message" role="alert" hidden></p>
       <button class="button primary full" id="submit-application" type="submit">Send application</button>
     </form>
-    <section id="application-success" class="panel" hidden><p class="eyebrow">APPLICATION RECEIVED</p><h2>You’re on the list.</h2><p>Management can now review your application and vote on an interview.</p><p class="field-hint">Your reference: <strong id="application-reference"></strong></p></section>
+    <section id="application-success" class="panel" hidden><p class="eyebrow">APPLICATION RECEIVED</p><h2>You’re on the list.</h2><p>Management can now review your application and vote on an interview.</p><p class="field-hint">Your reference: <strong id="application-reference"></strong></p><div id="application-discord-invite" hidden><h3>Your next step</h3><p>Join our Discord to access the applicants channel and keep up with your application. Allow direct messages from server members so we can send you updates.</p><a class="button primary full" id="join-application-discord" target="_blank" rel="noopener noreferrer">Join our Discord</a></div></section>
     <footer class="application-footer">Grin & Grill ◆ Good food. Big grins.</footer>
   </main>
 </body>

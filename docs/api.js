@@ -49,6 +49,9 @@
         if(details.message?.includes('SUPERVISOR_REQUIRED')) { error.code='SUPERVISOR_REQUIRED'; error.message='Only supervisors and the owner can apply discounts. Refresh to update your access.'; }
         const truckErrors={TRUCK_ACCESS_REQUIRED:'Food Truck, Supervisor or Owner access is required.',TRUCK_MANAGER_REQUIRED:'Only supervisors and the owner can manage trucks.',TRUCK_CONTEXT_CHANGED:'Your active truck changed. Refresh and check the order before saving.',TRUCK_NOT_FOUND:'That truck is no longer available.',INSUFFICIENT_TRUCK_STOCK:'The truck does not have enough stock for this order. Check its stock and adjust the order.',STAFF_FOOD_COOLDOWN:'Staff food is limited to once every 45 minutes per login across all trucks.',STAFF_FOOD_REQUIRES_TRUCK:'Activate your food truck before recording staff food. Discounts cannot be combined with staff food.',STOCK_LIMIT:'A truck can hold at most 1,000,000 of one item.',INVALID_TRUCK_NAME:'Enter a truck name of 1–80 characters.',INVALID_TRUCK_REQUEST:'Check the truck details, quantity and reason.',STOCK_ITEM_NOT_FOUND:'That item has no stock record on this truck.'};
         for(const [code,message] of Object.entries(truckErrors))if(details.message?.includes(code)){error.code=code;error.message=message;}
+        const assignments={TRUCK_ASSIGNMENT_REQUIRED:'Management must assign you to this truck. Refresh to see your current assignment.',TRUCK_ASSIGNMENT_CHANGED:'Another manager changed this assignment. Refresh and choose again.',TRUCK_STAFF_REQUIRED:'This account needs Food Truck, Supervisor or Owner access before it can be assigned.'};
+        for(const [code,message] of Object.entries(assignments))if(details.message?.includes(code)){error.code=code;error.message=message;}
+        if(details.message?.includes('TRUCK_NOT_EMPTY')){error.code='TRUCK_NOT_EMPTY';error.message='Remove the remaining stock before deleting this truck.';}
       } catch {}
       throw error;
     }
@@ -142,9 +145,11 @@
   const completeSale = (id, lines, discount = null, context = null) => request('/rest/v1/rpc/complete_sale', {method:'POST',body:{p_id:id,p_lines:lines,p_discount:discount,p_context:context}});
   const truckOverview = () => request('/rest/v1/rpc/truck_overview',{method:'POST',body:{}});
   const setActiveTruck = (id,expected) => request('/rest/v1/rpc/set_active_truck',{method:'POST',body:{p_truck_id:id,p_expected_truck_id:expected}});
+  const assignTruck = (userId,id,expected) => request('/rest/v1/rpc/assign_truck',{method:'POST',body:{p_user_id:userId,p_truck_id:id,p_expected_truck_id:expected}});
+  const deleteTruck = id => request('/rest/v1/rpc/delete_truck',{method:'POST',body:{p_truck_id:id}});
   const truckChange = (id,change) => request('/rest/v1/rpc/truck_change',{method:'POST',body:{p_id:id,p_request:change}});
   const truckReport = (id,from,to,salesOffset=0,movesOffset=0) => request('/rest/v1/rpc/truck_report',{method:'POST',body:{p_truck_id:id,p_from:from,p_to:to,p_sales_offset:salesOffset,p_moves_offset:movesOffset}});
   const salesReport = (from,to) => request('/rest/v1/rpc/sales_report', {method:'POST',body:{p_from:from,p_to:to}});
   const saleDetails = id => request('/rest/v1/sale_lines?sale_id=eq.'+encodeURIComponent(id)+'&select=*&order=item_name.asc');
-  window.GGApi = { configured, localPreview, login, restore, logout, loadData, staff, asset, clear, manage, saveItem, deleteItem, uploadAsset, setupOwner, activateStaff, listDiscounts, saveDiscount, deleteDiscount, completeSale, salesReport, saleDetails, truckOverview, setActiveTruck, truckChange, truckReport };
+  window.GGApi = { configured, localPreview, login, restore, logout, loadData, staff, asset, clear, manage, saveItem, deleteItem, uploadAsset, setupOwner, activateStaff, listDiscounts, saveDiscount, deleteDiscount, completeSale, salesReport, saleDetails, truckOverview, setActiveTruck, assignTruck, deleteTruck, truckChange, truckReport };
 })();

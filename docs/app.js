@@ -91,8 +91,8 @@
   function renderOrder() {
     const order = orderSummary(), discount=orderDiscount();
     const context=orderContext(),truckName=saleAttempt?.truckName||truckState.trucks.find(t=>t.id===context.truck_id)?.name||'Food truck';
-    $('#register-truck').hidden=!canTruck()&&!context.truck_id;
-    $('#register-truck').innerHTML=context.truck_id?`<strong>${escape(truckName)}</strong> · ${context.staff_food?'Staff food · no charge':'Truck stock deducted when saved'}`:'Restaurant mode · No truck stock deduction';
+    $('#register-truck').hidden=!canTruck();
+    $('#register-truck').innerHTML=context.truck_id?`<strong>${escape(truckName)}</strong> · ${context.staff_food?'Staff food · no charge':'Truck stock deducted when saved'}`:'Restaurant mode';
     const mealButton=$('#staff-food');mealButton.hidden=!canTruck()||!context.truck_id;
     const wait=Math.max(0,Math.ceil((Date.parse(truckState.staff_food_available_at||'')-Date.now())/60000))||0;
     mealButton.disabled=saleBusy||!!saleAttempt||truckChanging||(!context.staff_food&&wait>0)||!order.count;
@@ -253,7 +253,7 @@
       // A definite server rejection can be corrected. Network/5xx outcomes keep the same ID for safe retries.
       if(error.status && error.status<500 && error.status!==429) { saleAttempt=null; sessionStorage.removeItem(pendingKey); }
       if(['DISCOUNT_CHANGED','SUPERVISOR_REQUIRED'].includes(error.code)) { selectedDiscount=null; saveCart(); }
-      if(['TRUCK_CONTEXT_CHANGED','STAFF_FOOD_COOLDOWN','TRUCK_ACCESS_REQUIRED','INSUFFICIENT_TRUCK_STOCK'].includes(error.code)) {staffFood=false;saveCart();try{await refreshData(false);}catch{}}
+      if(['TRUCK_CONTEXT_CHANGED','TRUCK_ASSIGNMENT_REQUIRED','STAFF_FOOD_COOLDOWN','TRUCK_ACCESS_REQUIRED','INSUFFICIENT_TRUCK_STOCK'].includes(error.code)) {staffFood=false;saveCart();try{await refreshData(false);}catch{}}
       toast(error.message);
     } finally { if(version===accessVersion) { saleBusy=false; renderOrder(); renderProducts(); } }
   }

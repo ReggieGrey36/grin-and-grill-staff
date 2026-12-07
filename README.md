@@ -17,3 +17,7 @@ No passwords, setup codes, private assets or privileged API keys belong in this 
 Food trucks: the owner and supervisors can add and rename trucks, load or remove stock, record physical counts and review sales, orders, stock movements and discrepancies. Food Truck users see quantities only. All three roles can activate a truck from the dashboard and sell from its stock.
 
 Staff food records the whole order at no charge, deducts stock and has a 45-minute cooldown per login across trucks. It appears separately in truck logs and is excluded from sales revenue. Physical counts preserve differences without overwriting expected stock.
+
+Choose a truck in Food trucks to see only that truck's sales, transactions, stock logs and counts. The owner and supervisors use Assign staff to assign drivers or themselves to one truck. The assignment persists through inactive periods and sign-outs; dashboard activation uses only that assigned truck.
+
+Remove defaults to the full remaining item quantity. Zero-stock items disappear from current stock. Delete truck requires empty stock, clears assignments and preserves its records under Deleted truck records.

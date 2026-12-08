@@ -31,3 +31,7 @@ Manage > Application form also lets the owner set a Discord server invite. A Joi
 Orders: all active staff can view preparation orders and their recipes. Supervisors and the owner manage a separate saved food catalogue, reuse its foods with different quantities, edit active orders, and mark checked orders complete. Food items can be archived and restored; completed orders keep the recipes used when they were completed. Reopen a completed order to correct it.
 
 The Orders tab badge counts active orders, not item quantities. It refreshes after saves and completion, when the tab is opened, and every 30 seconds while the hub is visible. Staff accounts cannot edit recipes, create orders or complete them. Preparation orders do not charge customers or change register sales or food truck stock.
+
+Open any active or completed order and choose Duplicate order to prepare a new order with its name, notes, food items and quantities already filled in. Adjust the quantities and save; the original order stays intact. Only supervisors and the owner can duplicate. New orders use current saved recipes; archived foods must be restored, replaced or removed first. The active-order badge changes only after the new order is saved.
+
+Repeat previous order opens a picker of named orders with dates. Switch between Completed and Active orders, and use Newer/Older to browse the full history. Choose Use this order to copy it into an editable draft. New orders require a recognisable order name so they can be selected again later.

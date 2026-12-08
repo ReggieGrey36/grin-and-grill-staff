@@ -14,13 +14,15 @@
   <link rel="stylesheet" href="discounts.css">
   <link rel="stylesheet" href="trucks.css?v=20261207-assignments">
   <link rel="stylesheet" href="applications.css?v=20261207-discord-usernames">
+  <link rel="stylesheet" href="orders.css?v=20261208-orders">
   <script src="config.js" defer></script>
   <script src="core.js" defer></script>
-  <script src="api.js?v=20261207-discord-usernames" defer></script>
-  <script src="app.js?v=20261207-discord-usernames" defer></script>
+  <script src="api.js?v=20261208-orders" defer></script>
+  <script src="app.js?v=20261208-orders" defer></script>
   <script src="manage.js?v=20261207-discord-usernames" defer></script>
   <script src="trucks.js?v=20261207-assignments" defer></script>
   <script src="applications.js?v=20261207-discord-usernames" defer></script>
+  <script src="orders.js?v=20261208-orders" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -59,10 +61,11 @@
     <aside class="sidebar">
       <a class="brand" href="#dashboard" aria-label="Grin & Grill dashboard"><img src="assets/logo.png" alt="Grin & Grill"><span>STAFF HUB</span></a>
       <p class="nav-label">YOUR WORKSPACE</p>
-      <nav aria-label="Main navigation">
+      <nav class="main-nav" aria-label="Main navigation">
         <a href="#dashboard" data-route="dashboard"><span class="nav-icon" data-icon="dashboard"></span><span>Dashboard</span></a>
         <a href="#register" data-route="register"><span class="nav-icon" data-icon="register"></span><span>Register</span><span id="nav-cart-count" class="nav-count" hidden>0</span></a>
         <a href="#recipes" data-route="recipes"><span class="nav-icon" data-icon="book"></span><span>Recipes</span></a>
+        <a href="#orders" data-route="orders" id="orders-nav"><span class="nav-icon" data-icon="book"></span><span>Orders</span><span class="orders-nav-count" id="orders-count" aria-live="polite" hidden></span></a>
         <a href="#trucks" data-route="trucks" id="trucks-nav" hidden><span class="nav-icon" data-icon="truck"></span><span>Food trucks</span></a>
         <a href="#management" data-route="management" id="management-nav" hidden><span class="nav-icon" data-icon="book"></span><span>Management</span></a>
         <a href="#manage" data-route="manage" id="manage-nav" hidden><span class="nav-icon" data-icon="settings"></span><span>Manage</span></a>
@@ -98,6 +101,7 @@
         <section id="manage-view" class="page-view" hidden></section>
         <section id="trucks-view" class="page-view" hidden></section>
         <section id="management-view" class="page-view" hidden></section>
+        <section id="orders-view" class="page-view" hidden></section>
       </main>
       <footer class="site-footer">Grin & Grill <span>◆</span> Made for the team</footer>
     </div>

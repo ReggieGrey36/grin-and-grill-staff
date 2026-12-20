@@ -21,6 +21,7 @@
   function orderDiscount() { return saleAttempt ? saleAttempt.discount || null : canDiscount() ? discountSnapshot(discounts.find(d=>d.id===selectedDiscount && d.active)) : null; }
   function orderSummary() { const order=C.orderSummary(cart,orderItems()); return {...order,...C.discountTotals(order.total,orderDiscount()),...(orderContext().staff_food?{total:0}:{} )}; }
   const icons = {
+    ticket: '<path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4V5Zm12 0v2m0 4v2m0 4v2"/>',
     truck: '<path d="M2 6h12v12H2zM14 10h4l4 4v4h-8M18 10v4h4"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="19" r="2"/>',
     settings: '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/>',
     dashboard: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
@@ -60,10 +61,11 @@
   function route() {
     if (!profile) return;
     syncTruckAccess();
-    const allowed = ['dashboard','register','recipes','orders',...(canTruck()?['trucks']:[]),...(canManagement()?['management']:[]),...(profile.role==='owner'?['manage']:[])];
+    const allowed = ['dashboard','register','recipes','orders','giveaways',...(canTruck()?['trucks']:[]),...(canManagement()?['management']:[]),...(profile.role==='owner'?['manage']:[])];
     const name = allowed.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'dashboard';
     $$('.page-view').forEach(view => { view.hidden = view.id !== name + '-view'; });
     $$('[data-route]').forEach(link => { if (link.dataset.route === name) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current'); });
+    if (window.matchMedia?.('(max-width: 700px)').matches) $('.main-nav [aria-current="page"]')?.scrollIntoView({block:'nearest',inline:'nearest'});
     $('#page-context').textContent = name[0].toUpperCase() + name.slice(1);
     document.title = $('#page-context').textContent + ' · Grin & Grill';
     if (name === 'dashboard') renderDashboard();
@@ -73,6 +75,8 @@
     if (name === 'trucks') window.GGTrucks?.render();
     if (name === 'management') window.GGApplications?.render();
     if (name === 'orders') window.GGOrders?.render();
+    if (name === 'giveaways') window.GGGiveaways?.render();
+    else window.GGGiveaways?.clear();
     decorate(); loadImages();
   }
   function renderDashboard() {
@@ -177,6 +181,7 @@
     $('#manage-nav').hidden = true; $('#manage-view').innerHTML = ''; window.GGManage?.clear();
     $('#management-nav').hidden=true;$('#management-view').innerHTML='';window.GGApplications?.clear();
     window.GGOrders?.clear();
+    window.GGGiveaways?.clear();
     $('#staff-app').hidden = true; $('#login-view').hidden = false;
     $('#login-error').hidden = !message; $('#login-error').textContent = message;
     $('#password').value = '';
@@ -210,7 +215,8 @@
       syncTruckAccess();
       if(!canDiscount()) { selectedDiscount=null; saveCart(); }
       renderOrder();
-      if (version === accessVersion && !saleAttempt && !saleBusy && !$('dialog[open]') && !['#manage','#trucks','#management','#orders'].includes(location.hash)) await refreshData(false);
+      window.GGGiveaways?.syncAccess();
+      if (version === accessVersion && !saleAttempt && !saleBusy && !$('dialog[open]') && !['#manage','#trucks','#management','#orders','#giveaways'].includes(location.hash)) await refreshData(false);
       if (version === accessVersion && navigate) route();
     } catch (error) {
       if (version !== accessVersion) return;

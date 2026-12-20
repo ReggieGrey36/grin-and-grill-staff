@@ -35,3 +35,10 @@ The Orders tab badge counts active orders, not item quantities. It refreshes aft
 Open any active or completed order and choose Duplicate order to prepare a new order with its name, notes, food items and quantities already filled in. Adjust the quantities and save; the original order stays intact. Only supervisors and the owner can duplicate. New orders use current saved recipes; archived foods must be restored, replaced or removed first. The active-order badge changes only after the new order is saved.
 
 Repeat previous order opens a picker of named orders with dates. Switch between Completed and Active orders, and use Newer/Older to browse the full history. Choose Use this order to copy it into an editable draft. New orders require a recognisable order name so they can be selected again later.
+
+Giveaways
+----------
+
+The owner can create multiple giveaways with a ticket count, dollar price, optional per-person cap and giveaway cost. Any active staff member can choose a giveaway and sell tickets. Use the same contact number and customer name for repeat purchases. Formatting differences like spaces and dashes in the number are ignored. The sale form checks existing tickets and displays the total to charge. After a connection error, use Retry safely in the same form to avoid duplicating a sale.
+
+Only the owner sees the sales ledger, contact numbers, sold and unsold values, and net after the giveaway cost. Giveaway income is kept separate from food register sales. Draw the raffle closes sales and randomly selects one sold ticket. The result is final. Clear giveaway moves the records into the owner archive. Clearing before the draw closes the giveaway without a winner.

@@ -56,6 +56,22 @@
         for(const [code,message] of Object.entries(applications))if(details.message?.includes(code)){error.code=code;error.message=message;}
         const orders={ORDERS_STAFF_REQUIRED:'Active staff access is required to view orders.',ORDERS_MANAGER_REQUIRED:'Only supervisors and the owner can change orders and recipes.',INVALID_ORDER_FOOD:'Enter a food name and recipe, within the displayed limits.',ORDER_FOOD_CHANGED:'Another manager changed this food item. Refresh and reopen it before editing.',ORDER_FOOD_NAME_EXISTS:'That food name is already saved. Check archived food items too.',INVALID_KITCHEN_ORDER:'Enter an order name and 1–100 different food items, each with a whole quantity from 1 to 100,000.',KITCHEN_ORDER_NOT_FOUND:'That order could not be found.',DUPLICATE_ORDER_FOOD:'Choose each food item once and set its total quantity.',KITCHEN_ORDER_CHANGED:'Another manager changed this order. Refresh and reopen it before editing.',KITCHEN_ORDER_COMPLETE:'This order is completed. Reopen it before editing.',ORDER_FOOD_UNAVAILABLE:'A food item is no longer available for new orders. Refresh and choose a saved food item.'};
         for(const [code,message] of Object.entries(orders))if(details.message?.includes(code)){error.code=code;error.message=message;}
+        const giveaways={
+          GIVEAWAY_STAFF_REQUIRED:'Sign in with an active staff account.',
+          GIVEAWAY_OWNER_REQUIRED:'Only the owner can do that.',
+          INVALID_GIVEAWAY:'Check the giveaway name, ticket count, price, cost and per-person limit.',
+          GIVEAWAY_CONTACT:'Enter a name and a contact number with 3 to 20 digits.',
+          GIVEAWAY_QUANTITY:'Enter a whole number of tickets.',
+          GIVEAWAY_NAME_MISMATCH:'That number is already registered to another name. Check both details with the customer.',
+          GIVEAWAY_AT_LIMIT:'This customer already has the maximum number of tickets.',
+          GIVEAWAY_OVER_LIMIT:'This would exceed the customer’s ticket limit.',
+          GIVEAWAY_SHORT:'There are fewer tickets left than requested.',
+          GIVEAWAY_CLOSED:'This giveaway has closed. Refresh to see its status.',
+          GIVEAWAY_EMPTY:'Sell at least one ticket before drawing a winner.',
+          GIVEAWAY_CHANGED:'The giveaway changed. Refresh and review the latest sales before continuing.',
+          GIVEAWAY_REQUEST_CHANGED:'This request was already used for different details. Check the sale with the owner.'
+        };
+        if(Object.hasOwn(giveaways,details.message)){error.code=details.message;error.message=giveaways[details.message];}
       } catch {}
       throw error;
     }
@@ -172,4 +188,12 @@
   const setKitchenOrderStatus=(id,revision,completed)=>request('/rest/v1/rpc/set_kitchen_order_status',{method:'POST',body:{p_id:id,p_revision:revision,p_completed:completed}});
   window.GGApi = { configured, localPreview, login, restore, logout, loadData, staff, asset, clear, manage, saveItem, deleteItem, uploadAsset, setupOwner, activateStaff, listDiscounts, saveDiscount, deleteDiscount, completeSale, salesReport, saleDetails, truckOverview, setActiveTruck, assignTruck, deleteTruck, truckChange, truckReport, applicationFormSettings,saveApplicationForm,listApplications,applicationDetail,voteApplication,updateApplicationReview,retryApplicationDM,applicationBotStatus };
   Object.assign(window.GGApi,{orderFoods,saveOrderFood,kitchenOrderCounts,kitchenOrders,kitchenOrder,saveKitchenOrder,setKitchenOrderStatus});
+  const giveawayRPC=(name,body)=>request('/rest/v1/rpc/'+name,{method:'POST',body});
+  Object.assign(window.GGApi,{
+    giveaways:archived=>giveawayRPC('list_giveaways',{p_archived:archived}),
+    createGiveaway:d=>giveawayRPC('create_giveaway',{p_id:d.id,p_title:d.title,p_capacity:d.capacity,p_price:d.price,p_cost:d.cost,p_limit:d.limit}),
+    giveawayTickets:(id,buyer,phone,quantity=null,saleId=null)=>giveawayRPC('giveaway_tickets',{p_id:id,p_buyer:buyer,p_phone:phone,p_quantity:quantity,p_sale_id:saleId}),
+    closeGiveaway:(g,action)=>giveawayRPC('close_giveaway',{p_id:g.id,p_action:action,p_sold:g.sold,p_drawn:!!g.drawn_at}),
+    giveawayHistory:(id,before=null)=>giveawayRPC('giveaway_history',{p_id:id,p_before:before})
+  });
 })();
